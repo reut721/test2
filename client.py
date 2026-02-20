@@ -156,13 +156,15 @@ def run_client():
         request = {"type": "start_game"}
         client_socket.send((json.dumps(request) + "\n").encode())
 
+        matrix = []
+
         # 4. קבלת נתונים (יכול להיות מידע גדול, לכן הגדלנו באפר)
         # הערה: ב-TCP לעיתים צריך לולאה כדי לקבל JSON מאוד גדול
-        data = client_socket.recv(65535).decode()
-
-        grid_data = json.loads(data)
-        dict_to_grid(grid_data)
-        matrix = creating_matrix(grid_data)
+        # data = client_socket.recv(65535).decode()
+        #
+        # grid_data = json.loads(data)
+        # dict_to_grid(grid_data)
+        # matrix = creating_matrix(grid_data)
 
         creating_window()
         creating_grid(matrix)
@@ -199,12 +201,20 @@ def run_client():
             # ה-Select מנטר גם את השרת (לחיבורים חדשים) וגם את הלקוחות (להודעות)
             readable, _, _ = select.select(inputs, [], [], 0.1)
             if readable:
-                player_data = client_socket.recv(BUFFER_SIZE).decode()
+                player_data = client_socket.recv(65535).decode()
                 messages = player_data.split("\n")
                 for message in messages:
                     if not message:
                         continue
                     player_data = json.loads(message)
+                    if player_data.get("type") == "grid_list":
+                        grid_data = json.loads(player_data["json"])
+                        dict_to_grid(grid_data)
+                        matrix = creating_matrix(grid_data)
+                        creating_window()
+                        creating_grid(matrix)
+                        pygame.display.flip()
+
                     if "n" in player_data:
                         active = player_data["n"]
                         update_all_players(id_to_player, active, characters, matrix)
